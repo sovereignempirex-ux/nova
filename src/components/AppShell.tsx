@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { NavLink, Link, useLocation } from 'react-router-dom';
 import {
-  BarChart3,
   BookOpen,
   Compass,
   DownloadCloud,
@@ -14,7 +13,6 @@ import {
   Menu,
   MessageSquare,
   Moon,
-  ServerCog,
   SlidersHorizontal,
   Sun,
   Video,
@@ -46,8 +44,6 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
   const controlNavItems = [
     { to: '/docs/api-gateway', label: t('apiReference'), icon: BookOpen },
-    { to: '/admin', label: t('apiAdmin'), icon: ServerCog },
-    { to: '/seo-admin', label: t('seoEngine'), icon: BarChart3 },
   ];
 
   const topNavLinks = [

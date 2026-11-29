@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { randomUUID } from 'node:crypto';
 import { Type } from '@google/genai';
 import { formatGeminiError, getGeminiClient } from '../gemini.ts';
-import { hashIp } from '../middleware/adminAuth.ts';
+import { hashIp } from '../middleware/hashIp.ts';
 import { freeAiAdapter } from '../gateway/adapters/freeAiAdapter.ts';
 import { geminiAdapter } from '../gateway/adapters/geminiAdapter.ts';
 import { nezukoAdapter } from '../gateway/adapters/nezukoAdapter.ts';

@@ -3,12 +3,10 @@
 ## 1. Required Environment Variables (`Settings > Secrets` or `.env`)
 Configure server-side secrets securely outside client bundles:
 - `APP_URL=https://nova.vanitasbot.my.id`
-- `ADMIN_EMAILS=sovereign.empirex@gmail.com`
 - `GEMINI_API_KEY` — Enables Google Gemini chat, multimodal analysis, Web Grounding, and AI SEO drafting.
 - `SUPABASE_URL=https://jlexjqlehjtjzjoqgcwo.supabase.co`
 - `SUPABASE_SERVICE_ROLE_KEY` — Required for private `nova-assets` uploads, signed URLs, and persisting gateway/SEO tables.
 - `GSC_SITE_URL=https://nova.vanitasbot.my.id/`
-- `GSC_CLIENT_EMAIL` & `GSC_PRIVATE_KEY` — Optional Google Search Console Service Account credentials.
 
 ## 2. Supabase Migrations & Edge Function
 1. Apply database migrations in Supabase SQL Editor or via Supabase CLI (`supabase db push`):

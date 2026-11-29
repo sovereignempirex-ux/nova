@@ -1,7 +1,6 @@
 # NOVA Advanced SEO Engine Architecture
 
 Base Origin: `https://nova.vanitasbot.my.id`  
-Admin Console: `/seo-admin` (Protected by Firebase Admin RBAC + `noindex,nofollow`)
 
 ## 1. Server-Side HTML Metadata Injection (`server/seo/ssrMeta.ts`)
 Every HTML document served in development and production runs through `injectSeoIntoHtml(html, requestPath, siteOrigin)`:
@@ -33,6 +32,5 @@ Every page receives an objective internal score out of 100 across 7 categories w
 6. Structured Data (10 pts): Valid JSON-LD `@context` & `@graph`, no fake rating markup.
 7. Performance (5 pts): Reasonable payload weight.
 
-## 5. Google Search Console & Indexing State Separation
+## 5. Indexing State Separation
 - NOVA tracks internal publication status (`published`, `draft`, `archived`) separately from indexing state (`published`, `sitemap_submitted`, `discovered`, `crawled`, `indexed`, `excluded`, `error`).
-- Search Console endpoints (`/api/admin/seo/gsc/*`) call Google Search Console v3/v1 APIs directly using either Service Account JWT (`GSC_CLIENT_EMAIL` + `GSC_PRIVATE_KEY`) or an admin OAuth Webmasters Bearer token. Zero fake analytics rows are ever generated.

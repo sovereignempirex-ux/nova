@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import path from 'node:path';
 import { Readable } from 'node:stream';
-import { hashIp } from '../middleware/adminAuth.ts';
+import { hashIp } from '../middleware/hashIp.ts';
 import { nezukoAdapter } from '../gateway/adapters/nezukoAdapter.ts';
 import { executeGatewayCall } from '../gateway/gateway.ts';
 import { checkRateLimit } from '../gateway/reliability.ts';

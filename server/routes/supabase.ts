@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { hashIp } from '../middleware/adminAuth.ts';
+import { hashIp } from '../middleware/hashIp.ts';
 import { checkRateLimit } from '../gateway/reliability.ts';
 import { createTemporarySignedUrl, getSupabaseStatus } from '../services/supabaseService.ts';
 

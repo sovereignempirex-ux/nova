@@ -10,9 +10,7 @@ import { downloaderRouter } from './routes/downloader.ts';
 import { animeRouter } from './routes/anime.ts';
 import { supabaseRouter } from './routes/supabase.ts';
 import { gatewayPublicRouter } from './routes/gatewayPublic.ts';
-import { adminGatewayRouter } from './routes/adminGateway.ts';
 import { seoPublicRouter } from './routes/seoPublic.ts';
-import { adminSeoRouter } from './routes/adminSeo.ts';
 import {
   generateRobotsTxt,
   generateSitemapIndexXml,
@@ -166,13 +164,11 @@ export async function createApp(options: CreateAppOptions = {}): Promise<express
   app.use('/api/anime', animeRouter);
   app.use('/api/supabase', supabaseRouter);
 
-  // Centralized Gateway & Admin Routes
+  // Centralized Gateway Routes
   app.use('/api/gateway', gatewayPublicRouter);
-  app.use('/api/admin/gateway', adminGatewayRouter);
 
-  // SEO Engine Public & Admin Routes
+  // SEO Engine Public Routes
   app.use('/api/seo', seoPublicRouter);
-  app.use('/api/admin/seo', adminSeoRouter);
 
   if (options.dev) {
     // Development: Vite middleware + on-the-fly index.html transform.

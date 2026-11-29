@@ -15,8 +15,6 @@ const DownloaderPage = lazy(() => import('./pages/DownloaderPage').then((m) => (
 const AnimeHubPage = lazy(() => import('./pages/AnimeHubPage').then((m) => ({ default: m.AnimeHubPage })));
 const AnimeDetailPage = lazy(() => import('./pages/AnimeDetailPage').then((m) => ({ default: m.AnimeDetailPage })));
 const WatchPage = lazy(() => import('./pages/WatchPage').then((m) => ({ default: m.WatchPage })));
-const AdminConsolePage = lazy(() => import('./pages/AdminConsolePage').then((m) => ({ default: m.AdminConsolePage })));
-const SeoAdminPage = lazy(() => import('./pages/SeoAdminPage').then((m) => ({ default: m.SeoAdminPage })));
 const ProgrammaticToolPage = lazy(() =>
   import('./pages/ProgrammaticToolPage').then((m) => ({ default: m.ProgrammaticToolPage }))
 );
@@ -60,10 +58,6 @@ export const App: React.FC = () => {
                     <Route path="/categories/:slug" element={<DocsGuidePage />} />
                     <Route path="/docs/:slug" element={<DocsGuidePage />} />
                     <Route path="/guides/:slug" element={<DocsGuidePage />} />
-
-                    {/* Protected Admin Consoles */}
-                    <Route path="/admin" element={<AdminConsolePage />} />
-                    <Route path="/seo-admin" element={<SeoAdminPage />} />
 
                     <Route path="*" element={<Navigate to="/" replace />} />
                   </Routes>

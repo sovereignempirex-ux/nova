@@ -7,7 +7,6 @@ Architecture Flow:
 ## 1. Security & Access Control
 - Frontend components **never** contact external AI providers directly or inspect secret keys.
 - SSRF protections (`server/services/urlSafety.ts`) block loopback, private IPv4/IPv6 ranges, link-local metadata endpoints (`169.254.169.254`), and non-HTTP/HTTPS protocols before outbound inspection or media downloads.
-- Administrative routes (`/api/admin/gateway/*`) require a verified Firebase ID token whose email is listed in `ADMIN_EMAILS` (default: `sovereign.empirex@gmail.com`).
 - Request/Error logs run through `redactSensitiveString` and `redactSensitiveObject`, scrubbing bearer tokens, API keys, passwords, and private headers.
 
 ## 2. Unified Internal Response Schema
@@ -65,4 +64,4 @@ Base URL: `https://api.nezuko-wa.web.id`
 ## 5. Auto-Maintained Live Documentation
 - Public JSON Spec: `GET /api/gateway/docs`
 - Public Catalog: `GET /api/gateway/catalog`
-- Interactive Page: `/docs/api-gateway` and Admin tab in `/admin`.
+- Interactive Page: `/docs/api-gateway`.

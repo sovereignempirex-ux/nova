@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { formatGeminiError, getGeminiClient } from '../gemini.ts';
-import { hashIp } from '../middleware/adminAuth.ts';
+import { hashIp } from '../middleware/hashIp.ts';
 import { nezukoAdapter } from '../gateway/adapters/nezukoAdapter.ts';
 import { executeGatewayCall } from '../gateway/gateway.ts';
 import { extractYouTubeVideoId } from '../../shared/videoSource.ts';

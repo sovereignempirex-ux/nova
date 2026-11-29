@@ -54,8 +54,7 @@ Copy `.env.example` to `.env` and configure:
 | `APP_URL` | yes | Public origin used for canonical URLs, sitemaps, and OG tags |
 | `GEMINI_API_KEY` | optional | Google Gemini chat, multimodal analysis, and AI SEO drafting |
 | `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` | optional | Private `nova-assets` uploads, signed URLs, gateway and SEO tables |
-| `ADMIN_EMAILS` | no | Comma-separated admin allowlist for RBAC consoles |
-| `GSC_CLIENT_EMAIL` / `GSC_PRIVATE_KEY` | optional | Google Search Console service account |
+| `ADMIN_SECRET` | optional | Shared secret that guards the anime video-source management API |
 | `NEZUKO_API_BASE_URL`, `FREE_AI_ENDPOINT` | no | Free AI provider endpoints |
 
 See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) for the full deployment checklist.
@@ -66,7 +65,7 @@ See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) for the full deployment checklist
 server.ts                 Express entry: API mounts, static serving, SSR SEO injection
 server/routes/            chat, images, search, downloader, anime, supabase, gateway, seo
 server/gateway/           Provider registry, fallback router, reliability, API tester
-server/seo/               SEO engine, sitemap generator, SSR meta, audit, GSC integration
+server/seo/               SEO engine, sitemap generator, SSR meta, audit
 server/services/          Config, URL safety, Supabase, Nezuko, free AI services
 src/pages/                Route-level React pages (lazy loaded)
 src/components/           App shell, video player, PWA + offline components
