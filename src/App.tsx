@@ -14,6 +14,7 @@ const SearchPage = lazy(() => import('./pages/SearchPage').then((m) => ({ defaul
 const DownloaderPage = lazy(() => import('./pages/DownloaderPage').then((m) => ({ default: m.DownloaderPage })));
 const AnimeHubPage = lazy(() => import('./pages/AnimeHubPage').then((m) => ({ default: m.AnimeHubPage })));
 const AnimeDetailPage = lazy(() => import('./pages/AnimeDetailPage').then((m) => ({ default: m.AnimeDetailPage })));
+const AnimeWatchPage = lazy(() => import('./pages/AnimeWatchPage').then((m) => ({ default: m.AnimeWatchPage })));
 const WatchPage = lazy(() => import('./pages/WatchPage').then((m) => ({ default: m.WatchPage })));
 const ProgrammaticToolPage = lazy(() =>
   import('./pages/ProgrammaticToolPage').then((m) => ({ default: m.ProgrammaticToolPage }))
@@ -51,6 +52,7 @@ export const App: React.FC = () => {
                     <Route path="/downloader" element={<DownloaderPage />} />
                     <Route path="/anime" element={<AnimeHubPage />} />
                     <Route path="/anime/:id" element={<AnimeDetailPage />} />
+                    <Route path="/anime/:id/watch/:episode" element={<AnimeWatchPage />} />
 
                     {/* Programmatic SEO & Documentation Routes */}
                     <Route path="/:lang/tools/:slug" element={<ProgrammaticToolPage />} />

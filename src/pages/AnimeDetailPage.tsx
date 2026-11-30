@@ -7,9 +7,12 @@ import {
   Bookmark,
   ChevronDown,
   ChevronUp,
+  Download,
   Film,
+  Loader2,
   Play,
   Search,
+  X,
 } from 'lucide-react';
 import {
   deleteDoc,
@@ -79,6 +82,22 @@ interface AnimeDetail {
   };
 }
 
+interface EpisodeVideoSource {
+  id: string;
+  source_type: 'mp4' | 'webm' | 'hls' | 'youtube' | 'vimeo' | 'dailymotion' | 'embed';
+  url: string;
+  quality: string | null;
+  language: string;
+}
+
+function episodeSourceToPlayable(source: EpisodeVideoSource) {
+  let providerHint: 'youtube' | 'vimeo' | 'dailymotion' | undefined;
+  if (source.source_type === 'youtube') providerHint = 'youtube';
+  else if (source.source_type === 'vimeo') providerHint = 'vimeo';
+  else if (source.source_type === 'dailymotion') providerHint = 'dailymotion';
+  return { id: source.id, title: 'Episode', url: source.url, providerHint };
+}
+
 export const AnimeDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -93,6 +112,14 @@ export const AnimeDetailPage: React.FC = () => {
   const [episodeQuery, setEpisodeQuery] = useState('');
   const [episodeOrder, setEpisodeOrder] = useState<'asc' | 'desc'>('asc');
   const [watchProgress, setWatchProgress] = useState<Record<string, number>>({});
+
+  // Inline episode playback (watch from this page instead of navigating away)
+  const [inlineEpisode, setInlineEpisode] = useState<number | null>(null);
+  const [inlineSources, setInlineSources] = useState<EpisodeVideoSource[]>([]);
+  const [inlineSourceId, setInlineSourceId] = useState<string | null>(null);
+  const [inlineLoading, setInlineLoading] = useState(false);
+  const [inlineError, setInlineError] = useState<string | null>(null);
+  const [downloadNotice, setDownloadNotice] = useState<string | null>(null);
 
   const displayTitle = anime ? anime.title.english || anime.title.romaji : 'Anime Details';
   usePageMeta(
@@ -183,6 +210,62 @@ export const AnimeDetailPage: React.FC = () => {
     const seasonParam = activeSeason && activeSeason.id !== anime.id ? `?season=${activeSeason.id}` : '';
     navigate(`/anime/${anime.id}/watch/${episode}${seasonParam}`);
   };
+
+  const seasonQueryFor = (animeId: number) =>
+    activeSeason && activeSeason.id !== animeId ? `?season=${activeSeason.id}` : '';
+
+  /** Load this episode's sources and play them inside the detail page. */
+  const playInline = (episode: number) => {
+    if (!anime) return;
+    setInlineEpisode(episode);
+    setInlineSources([]);
+    setInlineSourceId(null);
+    setInlineError(null);
+    setInlineLoading(true);
+    setDownloadNotice(null);
+
+    fetch(`/api/anime/${anime.id}/sources/${episode}${seasonQueryFor(anime.id)}`)
+      .then(async (resp) => {
+        const data = (await resp.json()) as { sources?: EpisodeVideoSource[]; error?: string };
+        if (!resp.ok) throw new Error(data.error || 'Failed to load sources.');
+        const srcs = data.sources ?? [];
+        setInlineSources(srcs);
+        if (srcs[0]) setInlineSourceId(srcs[0].id);
+      })
+      .catch((err) => setInlineError(err instanceof Error ? err.message : 'Failed to load sources.'))
+      .finally(() => setInlineLoading(false));
+  };
+
+  /** Start an offline download for the first direct MP4/WebM source of an episode. */
+  const downloadEpisode = async (episode: number) => {
+    if (!anime) return;
+    setDownloadNotice(null);
+    try {
+      const resp = await fetch(`/api/anime/${anime.id}/sources/${episode}${seasonQueryFor(anime.id)}`);
+      const data = (await resp.json()) as { sources?: EpisodeVideoSource[]; error?: string };
+      if (!resp.ok) throw new Error(data.error || 'Failed to load sources.');
+
+      const direct = (data.sources ?? []).find(
+        (s) => s.source_type === 'mp4' || s.source_type === 'webm'
+      );
+      if (!direct) {
+        setDownloadNotice(`No direct file is available for Episode ${episode} — open the episode page to watch it.`);
+        return;
+      }
+
+      const anchor = document.createElement('a');
+      anchor.href = `/api/anime/${anime.id}/download/${episode}?source=${encodeURIComponent(direct.id)}`;
+      anchor.download = '';
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+    } catch (err) {
+      setDownloadNotice(err instanceof Error ? err.message : 'Download failed to start.');
+    }
+  };
+
+  const inlineActiveSource = inlineSources.find((s) => s.id === inlineSourceId) ?? inlineSources[0] ?? null;
+  const inlineActivePlayable = inlineActiveSource ? episodeSourceToPlayable(inlineActiveSource) : null;
 
   useEffect(() => {
     if (!user || !id) {
@@ -426,16 +509,117 @@ export const AnimeDetailPage: React.FC = () => {
               <button type="button" onClick={() => setEpisodeOrder((order) => order === 'asc' ? 'desc' : 'asc')} className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-700 dark:border-slate-700 dark:text-slate-200" aria-label={`Sort episodes ${episodeOrder === 'asc' ? 'descending' : 'ascending'}`}>{episodeOrder === 'asc' ? <ChevronUp className="h-3.5 w-3.5"/> : <ChevronDown className="h-3.5 w-3.5"/>}{episodeOrder === 'asc' ? 'Ascending' : 'Descending'}</button>
             </div>
           </div>
+
+          {downloadNotice && (
+            <div className="mb-3 flex items-center justify-between gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-[11px] text-amber-700 dark:text-amber-400">
+              <span>{downloadNotice}</span>
+              <button
+                type="button"
+                onClick={() => setDownloadNotice(null)}
+                aria-label="Dismiss download notice"
+                className="shrink-0 rounded p-0.5 hover:bg-amber-500/20"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </div>
+          )}
+
+          {inlineEpisode !== null && (
+            <div className="mb-3 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-[#0D1017]">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <h4 className="text-sm font-semibold text-slate-900 dark:text-white">
+                    Episode {inlineEpisode} — playing now
+                  </h4>
+                  <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">{displayTitle}</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Link
+                    to={`/anime/${anime.id}/watch/${inlineEpisode}${seasonQueryFor(anime.id)}`}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-[11px] font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                  >
+                    Full page
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setInlineEpisode(null)}
+                    aria-label="Close inline player"
+                    className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-200 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-white"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              {inlineLoading ? (
+                <div className="flex aspect-video items-center justify-center gap-2 rounded-lg bg-[#07090F]">
+                  <Loader2 className="h-6 w-6 animate-spin text-blue-400" aria-hidden="true" />
+                  <span className="text-[11px] text-slate-400">Loading video sources…</span>
+                </div>
+              ) : inlineError ? (
+                <div className="flex aspect-video flex-col items-center justify-center gap-2 rounded-lg bg-[#07090F] p-4 text-center">
+                  <AlertCircle className="h-6 w-6 text-red-400" aria-hidden="true" />
+                  <p className="text-[11px] text-slate-400">{inlineError}</p>
+                </div>
+              ) : inlineActivePlayable ? (
+                <>
+                  {inlineSources.length > 1 && (
+                    <div className="flex flex-wrap gap-2">
+                      {inlineSources.map((src) => (
+                        <button
+                          key={src.id}
+                          type="button"
+                          onClick={() => setInlineSourceId(src.id)}
+                          className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                            inlineSourceId === src.id
+                              ? 'border-blue-500 bg-blue-500/10 text-blue-600 dark:text-blue-400'
+                              : 'border-slate-300 text-slate-600 hover:border-blue-400 dark:border-slate-700 dark:text-slate-300'
+                          }`}
+                        >
+                          {src.source_type.toUpperCase()}
+                          {src.quality ? ` ${src.quality}` : ''}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <NovaVideoPlayer
+                    video={{ ...inlineActivePlayable, title: `${displayTitle} — Episode ${inlineEpisode}` }}
+                    autoPlayOnUserSelect={true}
+                    compact={false}
+                  />
+                </>
+              ) : (
+                <div className="flex aspect-video flex-col items-center justify-center gap-2 rounded-lg bg-[#07090F] p-4 text-center">
+                  <Film className="h-7 w-7 text-slate-600" aria-hidden="true" />
+                  <p className="text-xs font-semibold text-white">
+                    No source configured for Episode {inlineEpisode}
+                  </p>
+                  <Link
+                    to={`/anime/${anime.id}/watch/${inlineEpisode}${seasonQueryFor(anime.id)}`}
+                    className="text-[11px] font-semibold text-blue-400 hover:underline"
+                  >
+                    Open episode page for official links
+                  </Link>
+                </div>
+              )}
+            </div>
+          )}
+
           {visibleEpisodes.length ? (
             <ol className="max-h-[34rem] divide-y divide-slate-100 overflow-y-auto dark:divide-slate-800">
               {visibleEpisodes.map((episode) => {
                 const progress = watchProgress[String(episode)] || 0;
                 const seasonParam = activeSeason && activeSeason.id !== anime.id ? `?season=${activeSeason.id}` : '';
                 return (
-                  <li key={episode}>
+                  <li
+                    key={episode}
+                    className={`flex items-center gap-3 p-3 transition-colors hover:bg-slate-50 dark:hover:bg-slate-900/60 ${
+                      inlineEpisode === episode ? 'bg-blue-500/8 dark:bg-blue-500/10' : ''
+                    }`}
+                  >
                     <Link
                       to={`/anime/${anime.id}/watch/${episode}${seasonParam}`}
-                      className="flex w-full items-center gap-4 p-3 hover:bg-slate-50 dark:hover:bg-slate-900/60 transition-colors"
+                      className="group flex min-w-0 flex-1 items-center gap-4"
                     >
                       <span className="flex h-11 w-16 shrink-0 items-center justify-center rounded-md bg-slate-900 text-xs font-semibold text-white group-hover:bg-blue-700">
                         <Play className="me-1 h-3 w-3"/> {episode}
@@ -453,6 +637,27 @@ export const AnimeDetailPage: React.FC = () => {
                       </span>
                       <span className="shrink-0 text-[11px] font-medium text-blue-500 dark:text-blue-400">Watch</span>
                     </Link>
+
+                    <span className="flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => playInline(episode)}
+                        aria-label={`Play episode ${episode} in this page`}
+                        title="Play in this page"
+                        className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white transition-colors hover:bg-blue-700"
+                      >
+                        <Play className="h-3 w-3" fill="currentColor" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void downloadEpisode(episode)}
+                        aria-label={`Download episode ${episode}`}
+                        title="Download episode"
+                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 text-slate-600 transition-colors hover:border-emerald-500 hover:text-emerald-600 dark:border-slate-700 dark:text-slate-300 dark:hover:border-emerald-500 dark:hover:text-emerald-400"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                      </button>
+                    </span>
                   </li>
                 );
               })}

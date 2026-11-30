@@ -241,6 +241,22 @@ test('Social share card emits og:image, twitter:image, and og:locale on every pu
   deleteSeoPage(customPage.id);
 });
 
+test('Episode watch pages stay noindex with a truthful title and canonical', () => {
+  const origin = 'https://nova.vanitasbot.my.id';
+  const baseHtml = `<!doctype html><html lang="en" class="dark"><head><title>Default</title><meta name="description" content="Default" /><link rel="canonical" href="https://nova.vanitasbot.my.id/" /><meta property="og:url" content="https://nova.vanitasbot.my.id/" /></head><body></body></html>`;
+
+  const out = injectSeoIntoHtml(baseHtml, '/anime/12345/watch/7?season=99', origin);
+  assert.match(out, /<title>Watch Episode 7 — Anime #12345 \| NOVA<\/title>/);
+  assert.match(out, /<meta name="robots" content="noindex,nofollow" \/>/);
+  assert.match(out, /<link rel="canonical" href="https:\/\/nova\.vanitasbot\.my\.id\/anime\/12345\/watch\/7" \/>/);
+  assert.ok(!out.includes('og:image'), 'noindex watch pages must not emit og:image');
+
+  // Detail pages keep their indexable behavior
+  const detail = injectSeoIntoHtml(baseHtml, '/anime/12345', origin);
+  assert.match(detail, /<title>Anime Details #12345 \| NOVA Anime Hub<\/title>/);
+  assert.ok(!detail.includes('noindex'), 'anime detail pages must stay indexable');
+});
+
 test('Publishing and deleting SEO pages updates sitemap cleanly', () => {
   const page = publishOrUpdateSeoPage({
     slug: 'unit-test-seo-page',

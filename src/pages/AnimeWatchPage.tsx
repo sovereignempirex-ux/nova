@@ -5,6 +5,8 @@ import {
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
+  Download,
+  ExternalLink,
   Film,
   List,
   Loader2,
@@ -46,6 +48,12 @@ interface EpisodeProgress {
   position: number;
   duration: number;
   completed: boolean;
+}
+
+interface OfficialLink {
+  url: string;
+  site: string | null;
+  type: string | null;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -93,6 +101,20 @@ function sourceToPlayable(source: VideoSource): NovaPlayableVideo {
   };
 }
 
+/**
+ * Official destinations shown when no in-platform source exists.
+ * Prefers AniList's STREAMING links, then falls back to other non-social
+ * official links (site, store, info) so the viewer always gets a legal path.
+ */
+function pickOfficialLinks(links: OfficialLink[]): OfficialLink[] {
+  const streaming = links.filter((l) => l.type === 'STREAMING');
+  const pool =
+    streaming.length > 0
+      ? streaming
+      : links.filter((l) => l.type !== 'SOCIAL' && l.type !== 'CREATOR' && l.type !== 'MUSIC');
+  return pool.slice(0, 5);
+}
+
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export const AnimeWatchPage: React.FC = () => {
@@ -114,6 +136,7 @@ export const AnimeWatchPage: React.FC = () => {
 
   const [episodeTotal, setEpisodeTotal] = useState<number | null>(null);
   const [animeTitleDisplay, setAnimeTitleDisplay] = useState('Anime');
+  const [officialLinks, setOfficialLinks] = useState<OfficialLink[]>([]);
   const [episodeListOpen, setEpisodeListOpen] = useState(false);
 
   // Countdown for auto-next
@@ -169,10 +192,17 @@ export const AnimeWatchPage: React.FC = () => {
     const targetId = effectiveSeasonId;
     fetch(`/api/anime/${encodeURIComponent(String(targetId))}`)
       .then(async (r) => {
-        const d = await r.json() as { anime?: { title?: { english?: string | null; romaji?: string }; episodes?: number | null } };
+        const d = await r.json() as {
+          anime?: {
+            title?: { english?: string | null; romaji?: string };
+            episodes?: number | null;
+            externalLinks?: OfficialLink[] | null;
+          };
+        };
         if (r.ok && d.anime) {
           setAnimeTitleDisplay(d.anime.title?.english || d.anime.title?.romaji || 'Anime');
           setEpisodeTotal(d.anime.episodes ?? null);
+          setOfficialLinks(pickOfficialLinks(d.anime.externalLinks ?? []));
         }
       })
       .catch(() => { /* soft fail */ });
@@ -298,6 +328,12 @@ export const AnimeWatchPage: React.FC = () => {
   const activePlayable: NovaPlayableVideo | null = activeSource ? sourceToPlayable(activeSource) : null;
   const activeSubtitles = activeSource ? (subtitles[activeSource.id] ?? []) : [];
 
+  // Direct file sources can be saved offline through the server-side proxy.
+  const episodeDownloadHref =
+    activeSource && (activeSource.source_type === 'mp4' || activeSource.source_type === 'webm')
+      ? `/api/anime/${encodeURIComponent(animeId)}/download/${episodeNumber}?source=${encodeURIComponent(activeSource.id)}`
+      : null;
+
   const savedProgress = loadProgress(animeId, episodeNumber);
   const progressPct = savedProgress && savedProgress.duration > 0
     ? Math.min(100, Math.round((savedProgress.position / savedProgress.duration) * 100))
@@ -387,8 +423,24 @@ export const AnimeWatchPage: React.FC = () => {
               <p className="text-sm font-semibold text-white">Episode not available</p>
               <p className="text-xs text-slate-400 max-w-sm leading-relaxed">
                 No licensed video source has been configured for Episode {episodeNumber} yet.
-                Check back later or choose another episode.
+                Watch it officially on one of these services, or check back later.
               </p>
+              {officialLinks.length > 0 && (
+                <div className="flex flex-wrap justify-center gap-2">
+                  {officialLinks.map((link) => (
+                    <a
+                      key={link.url}
+                      href={link.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1.5 text-[11px] font-semibold text-slate-200 hover:border-blue-500 hover:text-blue-400 transition-colors"
+                    >
+                      <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                      <span>{link.site || 'Official source'}</span>
+                    </a>
+                  ))}
+                </div>
+              )}
               <Link
                 to={`/anime/${animeId}`}
                 className="mt-1 px-3 py-1.5 rounded-lg bg-blue-600 text-xs font-semibold text-white hover:bg-blue-700 transition-colors"
@@ -445,6 +497,17 @@ export const AnimeWatchPage: React.FC = () => {
               <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Previous Episode</span>
             </button>
+
+            {episodeDownloadHref && (
+              <a
+                href={episodeDownloadHref}
+                download
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-emerald-500/60 text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 transition-colors"
+              >
+                <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Download</span>
+              </a>
+            )}
 
             {hasNextEpisode && (
               <button

@@ -1,5 +1,9 @@
 import { Router } from 'express';
 import { createClient } from '@supabase/supabase-js';
+import { Readable } from 'node:stream';
+import { hashIp } from '../middleware/hashIp.ts';
+import { checkRateLimit } from '../gateway/reliability.ts';
+import { safeFetchPublicUrl, validatePublicHttpUrl } from '../services/urlSafety.ts';
 
 export const animeRouter = Router();
 
@@ -176,6 +180,11 @@ animeRouter.get('/:id', async (req, res) => {
         genres
         description(asHtml: false)
         siteUrl
+        externalLinks {
+          url
+          site
+          type
+        }
         trailer {
           id
           site
@@ -309,6 +318,134 @@ animeRouter.get('/:animeId/sources/:episodeNumber', async (req, res) => {
     res.json({ sources, subtitles: subtitlesBySource });
   } catch (err) {
     res.status(502).json({ error: err instanceof Error ? err.message : 'Failed to fetch video sources.' });
+  }
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
+// EPISODE DOWNLOAD — streams a direct MP4/WebM source as an attachment
+// ═════════════════════════════════════════════════════════════════════════════
+
+const MAX_EPISODE_DOWNLOAD_BYTES = 500 * 1024 * 1024; // 500 MB episode ceiling
+
+/**
+ * GET /api/anime/:animeId/download/:episodeNumber?source=<sourceId>
+ *
+ * Only enabled direct-file sources (mp4/webm) registered for that exact
+ * episode are downloadable; the upstream URL still passes the shared SSRF
+ * checks before a single byte is streamed to the viewer.
+ */
+animeRouter.get('/:animeId/download/:episodeNumber', async (req, res) => {
+  const animeId = Number(req.params.animeId);
+  const episodeNumber = Number(req.params.episodeNumber);
+  const sourceId = typeof req.query.source === 'string' ? req.query.source : '';
+
+  if (!Number.isInteger(animeId) || animeId <= 0) {
+    res.status(400).json({ error: 'Invalid anime ID.' });
+    return;
+  }
+  if (!Number.isInteger(episodeNumber) || episodeNumber < 1) {
+    res.status(400).json({ error: 'Invalid episode number.' });
+    return;
+  }
+  if (!sourceId) {
+    res.status(400).json({ error: 'Missing source id.' });
+    return;
+  }
+
+  const rl = checkRateLimit(`anime_dl:${hashIp(req.ip)}`, 10, 60_000);
+  if (!rl.allowed) {
+    res.setHeader('Retry-After', String(rl.retryAfterSec));
+    res.status(429).json({ error: `Rate limit exceeded. Retry after ${rl.retryAfterSec}s.` });
+    return;
+  }
+
+  try {
+    const sb = getSupabase();
+    const { data: source, error } = await sb
+      .from('anime_video_sources')
+      .select('*')
+      .eq('id', sourceId)
+      .eq('anime_id', animeId)
+      .eq('episode_number', episodeNumber)
+      .eq('enabled', true)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!source) {
+      res.status(404).json({ error: 'Video source not found for this episode.' });
+      return;
+    }
+
+    const record = source as { source_type: string; url: string; quality?: string | null };
+    if (record.source_type !== 'mp4' && record.source_type !== 'webm') {
+      res.status(400).json({ error: 'Only direct MP4/WebM sources can be downloaded.' });
+      return;
+    }
+
+    const check = await validatePublicHttpUrl(record.url);
+    if (!check.ok) {
+      res.status(400).json({ error: check.reason });
+      return;
+    }
+
+    const upstream = await safeFetchPublicUrl(check.parsed.toString(), {
+      method: 'GET',
+      headers: { 'User-Agent': 'NOVA-Anime/1.0' },
+      signal: AbortSignal.timeout(60_000),
+    });
+    if (!upstream.ok || !upstream.body) {
+      res.status(502).json({ error: `Upstream server returned HTTP ${upstream.status}.` });
+      return;
+    }
+
+    const contentType = (upstream.headers.get('content-type') || 'application/octet-stream')
+      .split(';')[0]
+      .trim();
+    if (contentType.startsWith('text/html')) {
+      res.status(422).json({ error: 'Source returned an HTML page instead of a video file.' });
+      return;
+    }
+
+    const lenHeader = upstream.headers.get('content-length');
+    const len = lenHeader ? Number(lenHeader) : 0;
+    if (len > MAX_EPISODE_DOWNLOAD_BYTES) {
+      res.status(413).json({ error: 'Episode exceeds the 500 MB download limit.' });
+      return;
+    }
+
+    const ext = record.source_type === 'webm' ? 'webm' : 'mp4';
+    const quality = (record.quality || '').replace(/[^A-Za-z0-9p]/g, '');
+    const filename = `NOVA-Anime${animeId}-E${episodeNumber}${quality ? `-${quality}` : ''}.${ext}`;
+
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    if (len > 0) {
+      res.setHeader('Content-Length', String(len));
+    }
+
+    const nodeStream = Readable.fromWeb(upstream.body as unknown as import('node:stream/web').ReadableStream);
+    let transferred = 0;
+
+    nodeStream.on('data', (chunk: Buffer) => {
+      transferred += chunk.length;
+      if (transferred > MAX_EPISODE_DOWNLOAD_BYTES) {
+        nodeStream.destroy(new Error('Stream exceeded the 500 MB download limit'));
+      }
+    });
+
+    nodeStream.on('error', () => {
+      if (!res.headersSent) {
+        res.status(502).json({ error: 'Download stream interrupted.' });
+      } else {
+        res.end();
+      }
+    });
+
+    nodeStream.pipe(res);
+  } catch (err) {
+    if (!res.headersSent) {
+      res.status(502).json({ error: err instanceof Error ? err.message : 'Failed to start the download.' });
+    }
   }
 });
 

@@ -64,6 +64,38 @@ export function injectSeoIntoHtml(html: string, requestPath: string, siteOrigin:
   const page = getSeoPageByPath(cleanPath);
 
   if (!page) {
+    // Episode watch pages are thin utility routes: give them a truthful
+    // title but keep them out of the search index.
+    const watchMatch = cleanPath.match(/^\/anime\/(\d+)\/watch\/(\d+)$/);
+    if (watchMatch) {
+      const animeId = watchMatch[1];
+      const episode = watchMatch[2];
+      const canonical = `${cleanOrigin}${cleanPath}`;
+      const title = `Watch Episode ${episode} — Anime #${animeId} | NOVA`;
+      const desc = `Stream episode ${episode} inside NOVA with resumable progress, subtitles, and one-tap next-episode navigation.`;
+
+      let out = html
+        .replace(/<html[^>]*>/i, '<html lang="en" dir="ltr" class="dark">')
+        .replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtmlText(title)}</title>`)
+        .replace(
+          /<meta\s+name="description"[^>]*>/i,
+          `<meta name="description" content="${escapeHtmlAttr(desc)}" />`
+        )
+        .replace(
+          /<link\s+rel="canonical"[^>]*>/i,
+          `<link rel="canonical" href="${escapeHtmlAttr(canonical)}" />`
+        )
+        .replace(
+          /<meta\s+property="og:url"[^>]*>/i,
+          `<meta property="og:url" content="${escapeHtmlAttr(canonical)}" />`
+        );
+
+      if (!/<meta\s+name="robots"/i.test(out)) {
+        out = out.replace('</head>', `  <meta name="robots" content="noindex,nofollow" />\n  </head>`);
+      }
+      return out;
+    }
+
     // Handle dynamic /anime/:id cleanly with canonical & basic metadata
     if (cleanPath.startsWith('/anime/')) {
       const animeId = cleanPath.replace('/anime/', '');
