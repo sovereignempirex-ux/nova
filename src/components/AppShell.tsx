@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { NavLink, Link, useLocation } from 'react-router-dom';
 import {
+  BookMarked,
   BookOpen,
   Compass,
   DownloadCloud,
@@ -40,6 +41,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     { to: '/watch', label: t('watchPlayer'), icon: Video },
     { to: '/downloader', label: t('downloader'), icon: DownloadCloud },
     { to: '/anime', label: t('animeHub'), icon: Film },
+    { to: '/manga', label: t('mangaHub'), icon: BookMarked },
   ];
 
   const controlNavItems = [
@@ -52,6 +54,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     { to: '/image-enhancer', label: t('enhancerShort') },
     { to: '/search', label: t('search') },
     { to: '/anime', label: t('animeHub') },
+    { to: '/manga', label: t('mangaHub') },
   ];
 
   const currentModule =

@@ -334,6 +334,19 @@ function seedSeoPages() {
         'Discover trending series, search anime titles by genre or season, inspect synopsis and scores, and bookmark favorites across devices.',
     },
     {
+      id: 'seo_manga',
+      slug: 'manga',
+      path: '/manga',
+      pageType: 'tool',
+      hreflangGroup: 'tool-manga-reader',
+      title: 'Manga & Manhwa Hub — Browse & Read Chapters | NOVA',
+      description:
+        'Browse manga, manhwa, and manhua with genre and status filters, then read scanlated chapters inside the NOVA reader.',
+      h1: 'Manga & Manhwa Hub',
+      contentMarkdown:
+        'Search the live MangaDex catalog by title, type, genre, and status, pick a scanlation language, and read chapters with a vertical page reader that remembers your progress.',
+    },
+    {
       id: 'seo_watch',
       slug: 'watch',
       path: '/watch',

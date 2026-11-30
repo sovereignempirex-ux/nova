@@ -8,6 +8,7 @@ import { imagesRouter } from './routes/images.ts';
 import { searchRouter } from './routes/search.ts';
 import { downloaderRouter } from './routes/downloader.ts';
 import { animeRouter } from './routes/anime.ts';
+import { mangaRouter } from './routes/manga.ts';
 import { supabaseRouter } from './routes/supabase.ts';
 import { gatewayPublicRouter } from './routes/gatewayPublic.ts';
 import { seoPublicRouter } from './routes/seoPublic.ts';
@@ -17,7 +18,7 @@ import {
   generateSubSitemapXml,
 } from './seo/sitemapGenerator.ts';
 import { findActiveRedirect, runSeoAuditAndAutomation } from './seo/seoEngine.ts';
-import { injectSeoIntoHtml } from './seo/ssrMeta.ts';
+import { injectSeoIntoHtmlAsync } from './seo/ssrMeta.ts';
 import { NOVA_VIDEO_CSP_HEADER } from '../shared/videoSource.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -162,6 +163,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<express
   app.use('/api/search', searchRouter);
   app.use('/api/downloader', downloaderRouter);
   app.use('/api/anime', animeRouter);
+  app.use('/api/manga', mangaRouter);
   app.use('/api/supabase', supabaseRouter);
 
   // Centralized Gateway Routes
@@ -181,7 +183,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<express
         const templatePath = path.resolve(PROJECT_ROOT, 'index.html');
         let html = await fs.readFile(templatePath, 'utf-8');
         html = await dev.transformIndexHtml(url, html);
-        html = injectSeoIntoHtml(html, url, SITE_ORIGIN);
+        html = await injectSeoIntoHtmlAsync(html, url, SITE_ORIGIN);
         res.status(200).set({
           'Content-Type': 'text/html',
           'Content-Security-Policy': NOVA_VIDEO_CSP_HEADER,
@@ -205,7 +207,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<express
           .send('Production bundle not found. Run npm run build first.');
         return;
       }
-      const html = injectSeoIntoHtml(rawHtml, req.originalUrl, SITE_ORIGIN);
+      const html = await injectSeoIntoHtmlAsync(rawHtml, req.originalUrl, SITE_ORIGIN);
       res.status(200).set({ 'Content-Security-Policy': NOVA_VIDEO_CSP_HEADER }).type('html').send(html);
     });
   }

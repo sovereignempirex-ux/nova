@@ -33,7 +33,7 @@ import {
   generateSitemapIndexXml,
   generateSubSitemapXml,
 } from '../server/seo/sitemapGenerator.ts';
-import { injectSeoIntoHtml } from '../server/seo/ssrMeta.ts';
+import { injectSeoIntoHtml, injectSeoIntoHtmlAsync } from '../server/seo/ssrMeta.ts';
 import {
   extractDailymotionVideoId,
   extractVimeoVideoId,
@@ -457,6 +457,46 @@ test('Supabase signed URL helper rejects traversal and non-generated storage pat
   await assert.rejects(() => createTemporarySignedUrl('generated/../escape.png'), /Invalid storage path/);
   await assert.rejects(() => createTemporarySignedUrl('private/file.png'), /Invalid storage path/);
   await assert.rejects(() => createTemporarySignedUrl('generated/sub/dir.png'), /Invalid storage path/);
+});
+
+test('Manga hub is indexed in the SEO catalog and tools sitemap', () => {
+  const page = getSeoPageByPath('/manga');
+  assert.ok(page, '/manga must be part of the SEO catalog');
+  assert.equal(page!.robots, 'index,follow');
+  assert.match(page!.title, /Manga/);
+  assert.match(page!.description, /manhwa/i);
+
+  const alternates = getHreflangAlternates(page!);
+  const hreflangs = alternates.map((alt) => alt.hreflang);
+  assert.equal(new Set(hreflangs).size, hreflangs.length, 'hreflang codes must stay deduped');
+  assert.ok(alternates.some((alt) => alt.hreflang === 'x-default'));
+});
+
+test('Manga reader pages are noindex while title pages stay indexable', async () => {
+  const origin = 'https://nova.vanitasbot.my.id';
+  const baseHtml = `<!doctype html><html lang="en" class="dark"><head><title>Default</title><meta name="description" content="Default" /><link rel="canonical" href="https://nova.vanitasbot.my.id/" /><meta property="og:url" content="https://nova.vanitasbot.my.id/" /></head><body></body></html>`;
+  const mangaId = '0198f0d2-1111-4222-8333-444455556666';
+  const chapterId = '0198f0d2-7777-4888-9999-aaaabbbbcccc';
+
+  const reader = injectSeoIntoHtml(baseHtml, `/manga/${mangaId}/read/${chapterId}`, origin);
+  assert.match(reader, /<meta name="robots" content="noindex,nofollow" \/>/);
+  assert.match(reader, /nova-chapter-id/);
+
+  const detail = injectSeoIntoHtml(baseHtml, `/manga/${mangaId}`, origin);
+  assert.match(detail, /<title>Manga Details — NOVA Manga &amp; Manhwa<\/title>/);
+  assert.ok(!detail.includes('noindex'), 'manga title pages must stay indexable');
+  assert.match(detail, new RegExp(`canonical" href="https://nova\\.vanitasbot\\.my\\.id/manga/${mangaId}"`));
+
+  // The async entry point degrades to the sync output when MangaDex is unreachable
+  const asyncOut = await injectSeoIntoHtmlAsync(baseHtml, `/manga/${mangaId}`, origin);
+  assert.match(asyncOut, /<title>/);
+});
+
+test('Manga SSR async helper passes through non-manga routes untouched', async () => {
+  const origin = 'https://nova.vanitasbot.my.id';
+  const baseHtml = `<!doctype html><html lang="en" class="dark"><head><title>Default</title><meta name="description" content="Default" /></head><body></body></html>`;
+  const out = await injectSeoIntoHtmlAsync(baseHtml, '/anime/12345', origin);
+  assert.match(out, /<title>Anime Details #12345 \| NOVA Anime Hub<\/title>/);
 });
 
 

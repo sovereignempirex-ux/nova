@@ -15,6 +15,12 @@ const DownloaderPage = lazy(() => import('./pages/DownloaderPage').then((m) => (
 const AnimeHubPage = lazy(() => import('./pages/AnimeHubPage').then((m) => ({ default: m.AnimeHubPage })));
 const AnimeDetailPage = lazy(() => import('./pages/AnimeDetailPage').then((m) => ({ default: m.AnimeDetailPage })));
 const AnimeWatchPage = lazy(() => import('./pages/AnimeWatchPage').then((m) => ({ default: m.AnimeWatchPage })));
+
+const MangaHubPage = lazy(() => import('./pages/MangaHubPage').then((m) => ({ default: m.MangaHubPage })));
+
+const MangaDetailPage = lazy(() => import('./pages/MangaDetailPage').then((m) => ({ default: m.MangaDetailPage })));
+
+const MangaReaderPage = lazy(() => import('./pages/MangaReaderPage').then((m) => ({ default: m.MangaReaderPage })));
 const WatchPage = lazy(() => import('./pages/WatchPage').then((m) => ({ default: m.WatchPage })));
 const ProgrammaticToolPage = lazy(() =>
   import('./pages/ProgrammaticToolPage').then((m) => ({ default: m.ProgrammaticToolPage }))
@@ -53,6 +59,12 @@ export const App: React.FC = () => {
                     <Route path="/anime" element={<AnimeHubPage />} />
                     <Route path="/anime/:id" element={<AnimeDetailPage />} />
                     <Route path="/anime/:id/watch/:episode" element={<AnimeWatchPage />} />
+
+                    <Route path="/manga" element={<MangaHubPage />} />
+
+                    <Route path="/manga/:id" element={<MangaDetailPage />} />
+
+                    <Route path="/manga/:id/read/:chapterId" element={<MangaReaderPage />} />
 
                     {/* Programmatic SEO & Documentation Routes */}
                     <Route path="/:lang/tools/:slug" element={<ProgrammaticToolPage />} />
