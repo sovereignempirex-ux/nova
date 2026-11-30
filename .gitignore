@@ -52,3 +52,6 @@ firebase-applet-debug.log
 *.pid
 *.seed
 *.seed.lock
+
+.vercel
+.env*

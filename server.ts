@@ -25,9 +25,10 @@ async function startServer() {
   const dev = isProd ? undefined : await createDevIntegration();
   const app = await createApp({ dev });
 
-  // Periodic background SEO verification job (every 6 hours).
+  // Periodic background SEO verification job (every 6 hours locally).
   // Only runs in the long-lived Node process; on Vercel the same job is
-  // scheduled by the `crons` entry in `vercel.json`.
+  // scheduled daily by the `crons` entry in `vercel.json` (Hobby plans allow
+  // at most one run per day).
   const sixHoursMs = 6 * 60 * 60 * 1000;
   const timer = setInterval(() => {
     try {
