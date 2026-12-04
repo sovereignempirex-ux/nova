@@ -302,6 +302,35 @@ async function executeSingleChatModel(params: {
     return { providerSlug: gw.provider, endpoint: '/api/ai/Qwen-7B' };
   }
 
+  // 8b. NVIDIA NIM OpenAI-compatible SSE (requires NVIDIA_API_KEY)
+  if (selectedModel.startsWith('nvidia:')) {
+    const nvidiaRecord = getModelById(selectedModel);
+    if (!nvidiaRecord || nvidiaRecord.providerSlug !== 'nvidia_nim') {
+      throw new Error(`Unknown NVIDIA model: ${selectedModel}`);
+    }
+    if (!canExecuteCircuit('nvidia_nim')) {
+      throw new Error('NVIDIA NIM circuit breaker is temporarily open.');
+    }
+    const quota = checkDailyQuota('provider:nvidia_nim', 300);
+    if (!quota.allowed) {
+      throw new Error('NVIDIA NIM daily guard limit reached (300 requests/day). Resets at 00:00 UTC.');
+    }
+    const nvidiaEndpoint = 'https://integrate.api.nvidia.com/v1/chat/completions';
+    await streamOpenAiCompatibleChat(
+      {
+        providerSlug: 'nvidia_nim',
+        endpoint: nvidiaEndpoint,
+        apiKeyEnvVar: 'NVIDIA_API_KEY',
+        model: nvidiaRecord.modelIdentifier,
+      },
+      apiMessages,
+      onDelta
+    );
+    recordCircuitSuccess('nvidia_nim');
+    setProviderHealth('nvidia_nim', 'healthy', undefined, 'Working');
+    return { providerSlug: 'nvidia_nim', endpoint: nvidiaEndpoint };
+  }
+
   // 9. Google Gemini SDK (server-side)
   if (!canExecuteCircuit('google_gemini')) {
     throw new Error('Google Gemini circuit breaker is temporarily open.');

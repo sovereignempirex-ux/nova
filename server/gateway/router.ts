@@ -30,6 +30,7 @@ function isProviderCredentialsConfigured(providerSlug: string): boolean {
   if (providerSlug === 'groq') return Boolean(process.env.GROQ_API_KEY?.trim());
   if (providerSlug === 'openrouter_free') return Boolean(process.env.OPENROUTER_API_KEY?.trim());
   if (providerSlug === 'huggingface_inference') return Boolean(process.env.HF_TOKEN?.trim());
+  if (providerSlug === 'nvidia_nim') return Boolean(process.env.NVIDIA_API_KEY?.trim());
   if (providerSlug === 'cloudflare_workers_ai') {
     return Boolean(process.env.CLOUDFLARE_ACCOUNT_ID?.trim() && process.env.CLOUDFLARE_API_TOKEN?.trim());
   }

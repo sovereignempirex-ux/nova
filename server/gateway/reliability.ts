@@ -12,6 +12,7 @@ export function redactSensitiveString(input: string): string {
     .replace(/AIza[0-9A-Za-z\-_]{15,}/g, '[REDACTED_KEY]')
     .replace(/gsk_[0-9A-Za-z\-_]{15,}/g, '[REDACTED_GROQ_KEY]')
     .replace(/hf_[0-9A-Za-z\-_]{15,}/g, '[REDACTED_HF_TOKEN]')
+    .replace(/nvapi-[0-9A-Za-z\-_]{15,}/g, '[REDACTED_NVIDIA_KEY]')
     .replace(/sk-or-v1-[0-9A-Za-z\-_]{15,}/g, '[REDACTED_OR_KEY]');
 }
 

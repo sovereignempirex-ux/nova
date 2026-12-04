@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx server.ts",
+    "dev": "tsx --env-file-if-exists=.env server.ts",
     "start": "node server.ts",
     "build": "vite build",
     "lint": "tsc --noEmit && eslint firestore.rules",

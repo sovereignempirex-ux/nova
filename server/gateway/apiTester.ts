@@ -311,6 +311,21 @@ export async function testEndpointById(
       validationPassed = res.text.trim().length > 0;
       validationDetails = 'Hugging Face Inference response validated';
       sampleOutput = res.text.trim().slice(0, 120);
+    } else if (provider.slug === 'nvidia_nim') {
+      const res = await streamOpenAiCompatibleChat(
+        {
+          providerSlug: 'nvidia_nim',
+          endpoint: provider.baseUrl,
+          apiKeyEnvVar: 'NVIDIA_API_KEY',
+          model: 'nvidia/nemotron-3.5-bolt-e4b',
+        },
+        [{ role: 'user', content: 'Reply OK' }],
+        () => {}
+      );
+      httpStatus = 200;
+      validationPassed = res.text.trim().length > 0;
+      validationDetails = 'NVIDIA NIM SSE response validated';
+      sampleOutput = res.text.trim().slice(0, 120);
     } else if (provider.slug === 'cloudflare_workers_ai') {
       const res = await runCloudflareWorkersAiChat('@cf/meta/llama-3.1-8b-instruct', [
         { role: 'user', content: 'Reply OK' },
